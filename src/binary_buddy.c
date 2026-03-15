@@ -3,6 +3,9 @@
 #include <sys/mman.h>
 #include "binary_buddy.h"
 
+#include <stdlib.h>
+#include <assert.h>
+
 /*
 * Initalize the structures needed for the buddy allocator.
 * Returns 0 on success, -1 on failure.
@@ -49,6 +52,14 @@ void* balloc(size_t size) {
     return NULL;
 }
 
+/**
+ * @brief Attempts to merge this node with its buddy, and recursively up the tree.
+ * @note Expect to call this function when bfree is called.
+ * @param n The node to merge with his buddy.
+ * @note If the merge is successful then n and maybe some of its ancestor might be freed.
+ */
+static int attempt_merge(Node *n);
+
 void bfree(void* ptr) {
     // Implement this function to deallocate a previously allocated chunk of memory using the buddy allocator
     //go from root and chose left or right depending on the base to find the first allocated node with this base.
@@ -60,15 +71,15 @@ void bfree(void* ptr) {
             return;
         if(current->state == FREE)
             return;
-        if(current->state = ALLOCATED){
+        if(current->state == ALLOCATED){
             if(current->base == ptr){
                 current->state = FREE;
+				attempt_merge(current);
                 return;
             }
             else
                 return;
         }
-        //curent state is split, which son?
         if(ptr < current->right->base)
             current = current->left;
         else
@@ -77,13 +88,26 @@ void bfree(void* ptr) {
     return;
 }
 
+/**
+ * @brief Initialises the root of the buddy tree.
+ * @param base The base of the memory.
+ * @param size The size of the memory.
+ * @return The root, NULL for a memory allocation error.
+ */
+static Node *root_init(const void *base, size_t size);
+
 static int init_structures(const void* memory_base, size_t size){
     // Implement this function to initialize your data structure used for the buddy allocator
     a.base = memory_base;
     a.total_size = size;
     Node *root = root_init(memory_base, size);
+	if(root == NULL)
+		return -1;
+	a.root = root;
     return 0;
 }
+
+static void tree_free(Node *root);
 
 static void free_structures() {
     // Implement this function to free any internal data structure used by your buddy allocator
@@ -96,7 +120,7 @@ static void free_structures() {
  * @param size The size of the memory in bytes.
  * @return The creates root node, NULL in case of a memory allocation error.
  */
-static Node *root_init(void *base, size_t size){
+static Node *root_init(const void *base, size_t size){
     Node *root = malloc(sizeof(Node));
     if(root == NULL)
         return NULL;
@@ -178,20 +202,14 @@ static int node_allocate(Node *n){
  */
 static int node_free(Node *n){
     assert(n != NULL);
-    if(n->state = FREE)
+    if(n->state == FREE)
         return 1;
-    if(n->state = SPLIT)
+    if(n->state == SPLIT)
         return 2;
     n->state = FREE;
     return 0;
 }
 
-/**
- * @brief Attempts to merge this node with its buddy, and recursively up the tree.
- * @note Expect to call this function when bfree is called.
- * @param n The node to merge with his buddy.
- * @note If the merge is successful then n and maybe some of its ancestor might be freed.
- */
 static int attempt_merge(Node *n){
     assert(n != NULL);
     if(n->state != FREE)

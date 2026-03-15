@@ -43,7 +43,7 @@ typedef enum{
 typedef struct node_t{
     Node_state state;
     size_t size;
-    void *base;
+    const void *base;
     struct node_t *parent;
     struct node_t *left;
     struct node_t *right;
