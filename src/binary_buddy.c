@@ -17,6 +17,52 @@ static int init_structures(const void* memory_base, size_t size);
 */
 static void free_structures();
 
+/**
+ * @brief Initialises the root of the buddy tree.
+ * @param base The base of the memory.
+ * @param size The size of the memory.
+ * @return The root, NULL for a memory allocation error.
+ */
+static Node *root_init(const void *base, size_t size);
+
+static void tree_free(Node *tree);
+
+/**
+ * @brief Attempts to merge this node with its buddy, and recursively up the tree.
+ * @note Expect to call this function when bfree is called.
+ * @param n The node to merge with his buddy.
+ * @note If the merge is successful then n and maybe some of its ancestor might be freed.
+ */
+static int attempt_merge(Node *n);
+
+/**
+ * @brief Split a free not into two.
+ * @param n Node to split.
+ * @return 0 if successfull
+ *         1 if n is allocated
+ *         2 if the node is already split
+ *         3 if the node can't be split because it is too small.
+ */
+static int node_split(Node *n);
+
+/**
+ * @brief allocates the node.
+ * @param n The node to allocate.
+ * @return 0 if successfull,
+ *         1 if the node was already allocated.
+ *         2 if the node is split and can't be allocated.
+ */
+static int node_allocate(Node *n);
+
+/**
+ * @brief frees the node.
+ * @param n The node to free.
+ * @return 0 if successfull,
+ *         1 if the node was already free.
+ *         2 if the node is split and can't be freed.
+ */
+static int node_free(Node *n);
+
 // ------------------- START PROTECTED CODE -------------------
 
 Allocator a;
@@ -52,14 +98,6 @@ void* balloc(size_t size) {
     return NULL;
 }
 
-/**
- * @brief Attempts to merge this node with its buddy, and recursively up the tree.
- * @note Expect to call this function when bfree is called.
- * @param n The node to merge with his buddy.
- * @note If the merge is successful then n and maybe some of its ancestor might be freed.
- */
-static int attempt_merge(Node *n);
-
 void bfree(void* ptr) {
     // Implement this function to deallocate a previously allocated chunk of memory using the buddy allocator
     //go from root and chose left or right depending on the base to find the first allocated node with this base.
@@ -88,14 +126,6 @@ void bfree(void* ptr) {
     return;
 }
 
-/**
- * @brief Initialises the root of the buddy tree.
- * @param base The base of the memory.
- * @param size The size of the memory.
- * @return The root, NULL for a memory allocation error.
- */
-static Node *root_init(const void *base, size_t size);
-
 static int init_structures(const void* memory_base, size_t size){
     // Implement this function to initialize your data structure used for the buddy allocator
     a.base = memory_base;
@@ -107,19 +137,11 @@ static int init_structures(const void* memory_base, size_t size){
     return 0;
 }
 
-static void tree_free(Node *root);
-
 static void free_structures() {
     // Implement this function to free any internal data structure used by your buddy allocator
     tree_free(a.root);
 }
 
-/**
- * @brief creates the root of the tree.
- * @param base The base memory.
- * @param size The size of the memory in bytes.
- * @return The creates root node, NULL in case of a memory allocation error.
- */
 static Node *root_init(const void *base, size_t size){
     Node *root = malloc(sizeof(Node));
     if(root == NULL)
@@ -139,14 +161,29 @@ static void tree_free(Node *root){
     free(root);
 }
 
-/**
- * @brief Split a free not into two.
- * @param n Node to split.
- * @return 0 if successfull
- *         1 if n is allocated
- *         2 if the node is already split
- *         3 if the node can't be split because it is too small.
- */
+static int attempt_merge(Node *n){
+    assert(n != NULL);
+    if(n->state != FREE)
+        return 1;
+    Node *parent = n->parent;
+    if(parent == NULL)
+        return 2;
+    int isRight = parent->right == n;
+    Node *buddy;
+    if(isRight)
+        buddy = parent->left;
+    else
+        buddy = parent->right;
+    if(buddy->state == ALLOCATED || buddy->state == SPLIT)
+        return 3;
+    // so here, we are not the root, we are free, our buddy is free, so dad should go from split to free.
+    parent->state = FREE;
+    free(n);
+    free(buddy);
+    attempt_merge(parent);
+    return 0;
+}
+
 static int node_split(Node *n){
     assert(n != NULL);
     if(n->state == ALLOCATED)
@@ -176,13 +213,6 @@ static int node_split(Node *n){
     return 0;
 }
 
-/**
- * @brief allocates the node.
- * @param n The node to allocate.
- * @return 0 if successfull,
- *         1 if the node was already allocated.
- *         2 if the node is split and can't be allocated.
- */
 static int node_allocate(Node *n){
     assert(n != NULL);
     if(n->state == ALLOCATED)
@@ -193,13 +223,6 @@ static int node_allocate(Node *n){
     return 0;
 }
 
-/**
- * @brief frees the node.
- * @param n The node to free.
- * @return 0 if successfull,
- *         1 if the node was already free.
- *         2 if the node is split and can't be freed.
- */
 static int node_free(Node *n){
     assert(n != NULL);
     if(n->state == FREE)
@@ -207,28 +230,5 @@ static int node_free(Node *n){
     if(n->state == SPLIT)
         return 2;
     n->state = FREE;
-    return 0;
-}
-
-static int attempt_merge(Node *n){
-    assert(n != NULL);
-    if(n->state != FREE)
-        return 1;
-    Node *parent = n->parent;
-    if(parent == NULL)
-        return 2;
-    int isRight = parent->right == n;
-    Node *buddy;
-    if(isRight)
-        buddy = parent->left;
-    else
-        buddy = parent->right;
-    if(buddy->state == ALLOCATED || buddy->state == SPLIT)
-        return 3;
-    // so here, we are not the root, we are free, our buddy is free, so dad should go from split to free.
-    parent->state = FREE;
-    free(n);
-    free(buddy);
-    attempt_merge(parent);
     return 0;
 }
