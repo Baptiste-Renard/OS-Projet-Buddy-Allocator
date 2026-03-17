@@ -10,6 +10,7 @@ typedef enum{
 typedef struct node_t{
     Node_state state;
     size_t size;
+    size_t user_size;
     const void *base;
     struct node_t *parent;
     struct node_t *left;

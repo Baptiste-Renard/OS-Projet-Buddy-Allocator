@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <assert.h>
 
+const void* balloc_rec(Node *n, size_t size);
+
 /*
 * Initalize the structures needed for the buddy allocator.
 * Returns 0 on success, -1 on failure.
@@ -45,24 +47,6 @@ static int attempt_merge(Node *n);
  */
 static int node_split(Node *n);
 
-/**
- * @brief allocates the node.
- * @param n The node to allocate.
- * @return 0 if successfull,
- *         1 if the node was already allocated.
- *         2 if the node is split and can't be allocated.
- */
-static int node_allocate(Node *n);
-
-/**
- * @brief frees the node.
- * @param n The node to free.
- * @return 0 if successfull,
- *         1 if the node was already free.
- *         2 if the node is split and can't be freed.
- */
-static int node_free(Node *n);
-
 // ------------------- START PROTECTED CODE -------------------
 
 Allocator a;
@@ -95,7 +79,48 @@ size_t get_used_space(){
 
 void* balloc(size_t size) {
     // Implement this function to allocate a chunk of memory of given size using the buddy allocator
-    return NULL;
+    return (void *) balloc_rec(a.root, size);
+}
+
+//NULL if not found otherwise not NULL
+const void* balloc_rec(Node *n, size_t size){
+    if(n == NULL)
+        return NULL;
+    if(n->size < size)
+        return NULL;
+    
+    if(n->state == ALLOCATED)
+        return NULL;
+
+    if(n->state == SPLIT){
+        const void* left_res = balloc_rec(n->left, size);
+        if(left_res != NULL)
+            return left_res;
+        else
+            return balloc_rec(n->right, size);
+    }
+
+    if(size > n->size / 2){
+        n->state = ALLOCATED;
+        n->user_size = size;
+        a.used_space += size;
+        a.total_size += n->size;
+        return n->base;
+    }
+
+    if(node_split(n) == 0){
+        const void* left_res = balloc_rec(n->left, size);
+        if(left_res != NULL)
+            return left_res;
+        else
+            return balloc_rec(n->right, size);
+    } else {
+        n->state = ALLOCATED;
+        n->user_size = size;
+        a.used_space += size;
+        a.total_size += n->size;
+        return n->base;
+    }
 }
 
 void bfree(void* ptr) {
@@ -112,6 +137,9 @@ void bfree(void* ptr) {
         if(current->state == ALLOCATED){
             if(current->base == ptr){
                 current->state = FREE;
+                a.used_space -= current->user_size;
+                a.total_size -= current->size;
+                current->user_size = 0;
 				attempt_merge(current);
                 return;
             }
@@ -220,25 +248,5 @@ static int node_split(Node *n){
     n->right->right = NULL;
 
     n->state = SPLIT;
-    return 0;
-}
-
-static int node_allocate(Node *n){
-    assert(n != NULL);
-    if(n->state == ALLOCATED)
-        return 1;
-    if(n->state == SPLIT)
-        return 2;
-    n->state = ALLOCATED;
-    return 0;
-}
-
-static int node_free(Node *n){
-    assert(n != NULL);
-    if(n->state == FREE)
-        return 1;
-    if(n->state == SPLIT)
-        return 2;
-    n->state = FREE;
     return 0;
 }
