@@ -4,7 +4,7 @@ CFLAGS_COMMON=-Wall -pedantic -Wextra
 CFLAGS_RELEASE=-O2
 CFLAGS_DEBUG=-g -O0 -fsanitize=address -fno-omit-frame-pointer
 CFLAGS_PROFILE=-g
-LDFLAGS=-lm
+LDFLAGS=
 LDFLAGS_DEBUG=-fsanitize=address
 LDFLAGS_PROFILE=-fsanitize=address
 
