@@ -184,8 +184,9 @@ static Node *root_init(const void *base, size_t size){
 static void tree_free(Node *root){
     if(root == NULL)
         return;
+    
     tree_free(root->left);
-    tree_free(root->left);
+    tree_free(root->right);
     free(root);
 }
 
