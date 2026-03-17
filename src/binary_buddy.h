@@ -1,6 +1,20 @@
 #ifndef BINARY_BUDDY_H
 #define BINARY_BUDDY_H
 
+typedef enum{
+    FREE,
+    ALLOCATED,
+    SPLIT
+}Node_state;
+
+typedef struct node_t{
+    Node_state state;
+    size_t size;
+    const void *base;
+    struct node_t *parent;
+    struct node_t *left;
+    struct node_t *right;
+}Node;
 
 // ------------------- START PROTECTED CODE -------------------
 #include <stddef.h>
@@ -33,21 +47,6 @@ void bfree(void* ptr);
 * Get the total used space in bytes in the allocator.
 */
 size_t get_used_space();
-
-typedef enum{
-    FREE,
-    ALLOCATED,
-    SPLIT
-}Node_state;
-
-typedef struct node_t{
-    Node_state state;
-    size_t size;
-    const void *base;
-    struct node_t *parent;
-    struct node_t *left;
-    struct node_t *right;
-}Node;
 
 typedef struct {
     // The 3 fields below are protected
