@@ -185,8 +185,10 @@ static void tree_free(Node *root){
     if(root == NULL)
         return;
     
-    tree_free(root->left);
-    tree_free(root->right);
+    if(root->state == SPLIT){
+        tree_free(root->left);
+        tree_free(root->right);
+    }
     free(root);
 }
 
