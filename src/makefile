@@ -24,23 +24,27 @@ debug.exe: $(DEBUG_OBJECTS)
 profile.exe: $(PROFILE_OBJECTS)
 	$(LD) -o $@ $^ $(LDFLAGS) $(LDFLAGS_PROFILE)
 
-binary_buddy.o: binary_buddy.c
-	$(CC) -o $@ -c $^ $(CFLAGS_COMMON) $(CFLAGS_RELEASE)
+binary_buddy.o: binary_buddy.c binary_buddy.h buddy_size.h
+	$(CC) -o $@ -c binary_buddy.c $(CFLAGS_COMMON) $(CFLAGS_RELEASE)
 
-main.o: main.c
-	$(CC) -o $@ -c $^ $(CFLAGS_COMMON) $(CFLAGS_RELEASE)
+main.o: main.c binary_buddy.h buddy_size.h
+	$(CC) -o $@ -c main.c $(CFLAGS_COMMON) $(CFLAGS_RELEASE)
 
-binary_buddy_debug.o: binary_buddy.c
-	$(CC) -o $@ -c $^ $(CFLAGS_COMMON) $(CFLAGS_DEBUG)
+binary_buddy_debug.o: binary_buddy.c binary_buddy.h buddy_size.h
+	$(CC) -o $@ -c binary_buddy.c $(CFLAGS_COMMON) $(CFLAGS_DEBUG)
 
-main_debug.o: main.c
-	$(CC) -o $@ -c $^ $(CFLAGS_COMMON) $(CFLAGS_DEBUG)
+main_debug.o: main.c binary_buddy.h buddy_size.h
+	$(CC) -o $@ -c main.c $(CFLAGS_COMMON) $(CFLAGS_DEBUG)
 
-binary_buddy_profile.o: binary_buddy.c
-	$(CC) -o $@ -c $^ $(CFLAGS_COMMON) $(CFLAGS_RELEASE) $(CFLAGS_PROFILE)
+binary_buddy_profile.o: binary_buddy.c binary_buddy.h buddy_size.h
+	$(CC) -o $@ -c binary_buddy.c $(CFLAGS_COMMON) $(CFLAGS_RELEASE) $(CFLAGS_PROFILE)
 
-main_profile.o: main.c
-	$(CC) -o $@ -c $^ $(CFLAGS_COMMON) $(CFLAGS_RELEASE) $(CFLAGS_PROFILE)
+main_profile.o: main.c binary_buddy.h buddy_size.h
+	$(CC) -o $@ -c main.c $(CFLAGS_COMMON) $(CFLAGS_RELEASE) $(CFLAGS_PROFILE)
+
+archive:
+	-rm group_06.tar.gz
+	tar -zcvf group_06.tar.gz binary_buddy.[ch]
 
 clean:
 	-rm *.o *.exe
