@@ -36,7 +36,7 @@ static void tree_free(Node *tree);
 static int attempt_merge(Node *n);
 
 /**
- * @brief Split a free not into two.
+ * @brief Split a free node into two.
  * @param n Node to split.
  * @return 0 if successfull
  *         1 if n is allocated
@@ -118,7 +118,7 @@ void bfree(void* ptr) {
             else
                 return;
         }
-        if(ptr < current->right->base)
+        if((char *) ptr < (char *) current->right->base) // current->right is not null because we are in the case SPLIT
             current = current->left;
         else
             current = current->right;
@@ -192,7 +192,7 @@ static int node_split(Node *n){
         return 2;
     if(n->size/2 < MIN_ALLOC_SIZE)
         return 3;
-    n->state = SPLIT;
+    
     Node *left = malloc(sizeof(Node));
     if(left == NULL)
         return -1;
@@ -200,16 +200,26 @@ static int node_split(Node *n){
     if(right == NULL){
         free(left);
         n->left = NULL;
+        return -1;
     }
+
+    n->left = left;
     n->left->state = FREE;
     n->left->size = n->size/2;
     n->left->base = n->base;
     n->left->parent = n;
+    n->left->left = NULL;
+    n->left->right = NULL;
 
-    n->left->state = FREE;
-    n->left->size = n->size/2;
-    n->left->base = (char *) (n->base) + left->size;
-    n->left->parent = n;
+    n->right = right;
+    n->right->state = FREE;
+    n->right->size = n->size/2;
+    n->right->base = (char *) (n->base) + left->size;
+    n->right->parent = n;
+    n->right->left = NULL;
+    n->right->right = NULL;
+
+    n->state = SPLIT;
     return 0;
 }
 
