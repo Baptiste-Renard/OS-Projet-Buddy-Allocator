@@ -42,8 +42,7 @@ binary_buddy_profile.o: binary_buddy.c binary_buddy.h buddy_size.h
 main_profile.o: main.c binary_buddy.h buddy_size.h
 	$(CC) -o $@ -c main.c $(CFLAGS_COMMON) $(CFLAGS_RELEASE) $(CFLAGS_PROFILE)
 
-archive:
-	-rm group_06.tar.gz
+group_06.tar.gz: binary_buddy.c binary_buddy.h
 	tar -zcvf group_06.tar.gz binary_buddy.[ch]
 
 clean:
