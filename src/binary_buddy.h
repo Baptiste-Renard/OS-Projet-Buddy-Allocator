@@ -11,6 +11,19 @@ typedef enum{
     SPLIT
 }State;
 
+typedef struct{
+    State state;
+    size_t size;
+    size_t offset;
+}Node;
+
+// Stacks of max size
+typedef struct{
+    size_t size;  // size of the stack.
+    size_t *nodes;  // array of the nodes (elements of the stack)
+    size_t length;    // current length of the stack.
+}Stack;
+
 // ------------------- START PROTECTED CODE -------------------
 #include <stddef.h>
 #include "buddy_size.h"
@@ -50,9 +63,11 @@ typedef struct {
     size_t total_size; // Total size of the memory region
 
 // ------------------- END PROTECTED CODE -------------------
-    State arr[NUM_NODES];
+    Node tree[NUM_NODES];  // The tree is implemented in an array similar to a heap
    // For each allocatable address, the ALLOCATED node that corresponds
     size_t free_arr[NUM_ADDRESSES];
+    // For each depth (each size), have a stack of FREE nodes.
+    Stack stacks[TREE_DEPTH];
 } Allocator; // Cannot modify the name of this struct, but you can add fields to it
 
 #endif // BINARY_BUDDY_H
