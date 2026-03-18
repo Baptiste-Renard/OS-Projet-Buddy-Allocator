@@ -3,9 +3,7 @@
 #include <sys/mman.h>
 #include "binary_buddy.h"
 
-#include <stdlib.h>
-#include <assert.h>
-#include <math.h>
+#include <assert.h> 
 #include <stddef.h>
 
 #define LEFT(x) (2 * (x) + 1)
