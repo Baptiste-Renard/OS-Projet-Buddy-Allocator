@@ -48,6 +48,7 @@ typedef struct {
 // ------------------- END PROTECTED CODE -------------------
 // Add some fields here
     State *arr;
+    size_t *free_arr;   // For each possible allocated address, the ALLOCATED node that corresponds
 } Allocator; // Cannot modify the name of this struct, but you can add fields to it
 
 #endif // BINARY_BUDDY_H
