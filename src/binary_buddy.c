@@ -8,8 +8,6 @@
 #include <math.h>
 #include <stddef.h>
 
-#define TREE_DEPTH ((MAX_ALLOC_SIZE_BITS - MIN_ALLOC_SIZE_BITS) + 1)
-#define ARR_SIZE ((1UL << TREE_DEPTH) - 1)
 #define LEFT(x) (2 * (x) + 1)
 #define RIGHT(x) (2 * ((x) + 1))
 #define PARENT(x) (((x) - 1) / 2)   // be carefull not to use it on the root.
@@ -70,7 +68,7 @@ void* balloc(size_t size) {
 
 static void* balloc_rec(size_t node, size_t size, size_t current_size, void *current_base){
     assert(current_base != NULL);
-    if(node > ARR_SIZE)
+    if(node >= NUM_NODES)
         return NULL;
     if(size > current_size)
         return NULL;
@@ -126,28 +124,14 @@ void bfree(void* ptr) {
 }
 
 static int init_structures(const void* memory_base, size_t size){
-    // Implement this function to initialize your data structure used for the buddy allocator
     a.base = memory_base;
     a.total_size = size;
     a.used_space = 0;
-    State *temp = malloc(ARR_SIZE * sizeof(State));
-    if(temp == NULL)
-        return -1;
-    a.arr = temp;
     a.arr[0] = FREE;	// root is free
-    size_t *temp2 = malloc((1UL << (TREE_DEPTH - 1))* sizeof(size_t));
-    if(temp2 == NULL){
-        free(a.arr);
-        return -1;
-    }
-    a.free_arr = temp2;
     return 0;   
 }
 
 static void free_structures() {
-    // Implement this function to free any internal data structure used by your buddy allocator
-    free(a.arr);
-    free(a.free_arr);
 }
 
 static int attempt_merge(size_t n){
