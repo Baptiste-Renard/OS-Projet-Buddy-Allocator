@@ -7,6 +7,8 @@
 #include <assert.h>
 #include <math.h>
 
+#define TREE_DEPTH ((MAX_ALLOC_SIZE_BITS - MIN_ALLOC_SIZE_BITS) + 1)
+#define ARR_SIZE ((1UL << TREE_DEPTH) - 1)
 #define LEFT(x) (2 * (x) + 1)
 #define RIGHT(x) (2 * ((x) + 1))
 #define PARENT(x) (((x) - 1) / 2)
@@ -61,13 +63,13 @@ void* balloc(size_t size) {
 
 void* balloc_rec(size_t n, size_t size, size_t current_size, void *current_base){
     assert(current_base != NULL);
-    size_t children_size = current_size / 2;
     if(n > ARR_SIZE)
         return NULL;
     if(size > current_size)
         return NULL;
     
     State currentState = a.arr[n];
+    size_t children_size = current_size / 2;
     if(currentState == ALLOCATED)
         return NULL;
 
@@ -88,6 +90,10 @@ void* balloc_rec(size_t n, size_t size, size_t current_size, void *current_base)
         return (void *) current_base;
     }
     a.arr[n] = SPLIT;
+    if(LEFT(n) >= ARR_SIZE){
+        fprintf(stderr, "that is weird. left = %lu, size = %lu\n", LEFT(n), ARR_SIZE);
+        exit(1);
+    }
     a.arr[LEFT(n)] = FREE;
     a.arr[RIGHT(n)] = FREE;
 
@@ -100,10 +106,10 @@ void* balloc_rec(size_t n, size_t size, size_t current_size, void *current_base)
 void bfree(void* ptr) {
     // Implement this function to deallocate a previously allocated chunk of memory using the buddy allocator
     size_t current = 0; // root
-	size_t currentSize = MAX_ALLOC_SIZE_BITS;
+	size_t currentSize = MAX_ALLOC_SIZE;
 	void *currentBase = (void *) a.base;
     while(current < ARR_SIZE){
-        if(ptr < currentBase)
+        if((char *) ptr < (char *) currentBase)
             return;
         if((char *) ptr >= (char *) currentBase + currentSize)
             return;     // too large (not part of this subtree)
@@ -120,10 +126,16 @@ void bfree(void* ptr) {
                 return;
         }
         size_t childrenSize = currentSize / 2;
-        if((char *) ptr < (char *) currentBase + childrenSize)
+        if((char *) ptr < (char *) currentBase + childrenSize){
             current = LEFT(current);
-        else
+            currentSize = childrenSize;
+            // current base is the same
+        }
+        else{
             current = RIGHT(current);
+            currentSize = childrenSize;
+            currentBase = (char *) currentBase + currentSize;
+        }
     }
     return;
 }
@@ -132,12 +144,18 @@ static int init_structures(const void* memory_base, size_t size){
     // Implement this function to initialize your data structure used for the buddy allocator
     a.base = memory_base;
     a.total_size = size;
+    a.used_space = 0;
+    State *temp = malloc(ARR_SIZE * sizeof(State));
+    if(temp == NULL)
+        return -1;
+    a.arr = temp;
     a.arr[0] = FREE;	// root is free
     return 0;   
 }
 
 static void free_structures() {
     // Implement this function to free any internal data structure used by your buddy allocator
+    free(a.arr);
 }
 
 static int attempt_merge(size_t n){
