@@ -5,8 +5,16 @@
 
 #include <stdlib.h>
 #include <assert.h>
+#include <math.h>
 
-void* balloc_rec(Node *n, size_t size);
+#define DEPTH ((MAX_ALLOC_SIZE_BITS - MIN_ALLOC_SIZE_BITS) + 1)
+#define SIZE ((1UL << DEPTH) - 1)
+#define LEFT(x) (2 * (x) + 1)
+#define RIGHT(x) (2 * ((x) + 1))
+#define PARENT(x) (((x) - 1) / 2)
+#define ROOT(x) ((x) == 0)
+
+void* balloc_rec(size_t n, size_t size, size_t current_size, void *current_base);
 
 /*
 * Initalize the structures needed for the buddy allocator.
@@ -14,38 +22,9 @@ void* balloc_rec(Node *n, size_t size);
 */
 static int init_structures(const void* memory_base, size_t size);
 
-/*
-* Free the buddy allocator's internal data structures.
-*/
 static void free_structures();
 
-/**
- * @brief Initialises the root of the buddy tree.
- * @param base The base of the memory.
- * @param size The size of the memory.
- * @return The root, NULL for a memory allocation error.
- */
-static Node *root_init(const void *base, size_t size);
-
-static void tree_free(Node *tree);
-
-/**
- * @brief Attempts to merge this node with its buddy, and recursively up the tree.
- * @note Expect to call this function when bfree is called.
- * @param n The node to merge with his buddy.
- * @note If the merge is successful then n and maybe some of its ancestor might be freed.
- */
-static int attempt_merge(Node *n);
-
-/**
- * @brief Split a free node into two.
- * @param n Node to split.
- * @return 0 if successfull
- *         1 if n is allocated
- *         2 if the node is already split
- *         3 if the node can't be split because it is too small.
- */
-static int node_split(Node *n);
+static int attempt_merge(size_t n);
 
 // ------------------- START PROTECTED CODE -------------------
 
@@ -79,72 +58,74 @@ size_t get_used_space(){
 
 void* balloc(size_t size) {
     // Implement this function to allocate a chunk of memory of given size using the buddy allocator
-    return balloc_rec(a.root, size);
+    return balloc_rec(0, size, MAX_ALLOC_SIZE, (void *) a.base);
 }
 
-//NULL if not found otherwise not NULL
-void* balloc_rec(Node *n, size_t size){
-    if(n == NULL)
+void* balloc_rec(size_t n, size_t size, size_t current_size, void *current_base){
+    assert(current_base != NULL);
+    size_t children_size = current_size / 2;
+    if(n > a.array_size)
         return NULL;
-    if(n->size < size)
+    if(size > current_size)
         return NULL;
     
-    if(n->state == ALLOCATED)
+    State currentState = a.arr[n];
+    if(currentState == ALLOCATED)
         return NULL;
 
-    if(n->state == SPLIT){
-        void* left_res = balloc_rec(n->left, size);
-        if(left_res != NULL)
+    if(currentState == SPLIT){
+        if(size > children_size)
+            return NULL;
+        void* left_res = balloc_rec(LEFT(n), size, children_size, current_base);
+        if(left_res != NULL) 
             return left_res;
-        return balloc_rec(n->right, size);
+        return balloc_rec(RIGHT(n), size, children_size, (char *) current_base + children_size);
     }
 
-    if(size > n->size / 2){
-        n->state = ALLOCATED;
-        n->user_size = size;
-        a.used_space += size;
-        return (void *) n->base;
+    // we know we are a free node
+    if(size > children_size || children_size < MIN_ALLOC_SIZE){
+        // we cannot split, this is the base case
+        a.arr[n] = ALLOCATED;
+        a.used_space += current_size;
+        return (void *) current_base;
     }
+    a.arr[n] = SPLIT;
+    a.arr[LEFT(n)] = FREE;
+    a.arr[RIGHT(n)] = FREE;
 
-    if(node_split(n) == 0){
-        void* left_res = balloc_rec(n->left, size);
-        if(left_res != NULL)
-            return left_res;
-        return balloc_rec(n->right, size);
-    }
-    else{
-        n->state = ALLOCATED;
-        n->user_size = size;
-        a.used_space += size;
-        return (void *) n->base;
-    }
+    void *left_res = balloc_rec(LEFT(n), size, children_size, current_base);
+    if(left_res != NULL)
+        return left_res;
+    return balloc_rec(RIGHT(n), size, current_size / 2, (char *) current_base + children_size);
 }
 
 void bfree(void* ptr) {
     // Implement this function to deallocate a previously allocated chunk of memory using the buddy allocator
-    Node *current = a.root;
-    while(current != NULL){
-        if(ptr < current->base)
-            return;     // too small (not part of this subtree)
-        if((char *) ptr >= (char *) current->base + current->size)
-            return;     // too large (not part of this subtree)
-        if(current->state == FREE)
+    size_t current = 0; // root
+	size_t currentSize = MAX_ALLOC_SIZE_BITS;
+	void *currentBase = (void *) a.base;
+    while(current < a.array_size){
+        if(ptr < currentBase)
             return;
-        if(current->state == ALLOCATED){
-            if(current->base == ptr){
-                current->state = FREE;
-                a.used_space -= current->user_size;
-                current->user_size = 0;
+        if((char *) ptr >= (char *) currentBase + currentSize)
+            return;     // too large (not part of this subtree)
+        if(a.arr[current] == FREE)
+            return;
+        if(a.arr[current] == ALLOCATED){
+            if(currentBase == ptr){
+                a.arr[current] = FREE;
+                a.used_space -= currentSize;
                 attempt_merge(current);
                 return;
             }
             else
                 return;
         }
-        if((char *) ptr < (char *) current->right->base)
-            current = current->left;
+        size_t childrenSize = currentSize / 2;
+        if((char *) ptr < (char *) currentBase + childrenSize)
+            current = LEFT(current);
         else
-            current = current->right;
+            current = RIGHT(current);
     }
     return;
 }
@@ -153,94 +134,37 @@ static int init_structures(const void* memory_base, size_t size){
     // Implement this function to initialize your data structure used for the buddy allocator
     a.base = memory_base;
     a.total_size = size;
-    Node *root = root_init(memory_base, size);
-    if(root == NULL)
-        return -1;
-    a.root = root;
+	size_t array_size = SIZE; 
+	a.array_size = array_size;
+	a.arr = malloc(array_size * sizeof(State));
+	if(a.arr == NULL)
+		return -1;
+	a.arr[0] = FREE;	// root is free
     return 0;
 }
 
 static void free_structures() {
     // Implement this function to free any internal data structure used by your buddy allocator
-    tree_free(a.root);
+	free(a.arr);
 }
 
-static Node *root_init(const void *base, size_t size){
-    Node *root = malloc(sizeof(Node));
-    if(root == NULL)
-        return NULL;
-    root->base = base;
-    root->size = size;
-    root->parent = NULL;
-    root->state = FREE;
-    return root;
-}
-
-static void tree_free(Node *root){
-    if(root == NULL)
-        return;
-    if(root->state == SPLIT){
-        tree_free(root->left);
-        tree_free(root->right);
-    }
-    free(root);
-}
-
-static int attempt_merge(Node *n){
-    assert(n != NULL);
-    if(n->state != FREE)
+static int attempt_merge(size_t n){
+    if(a.arr[n] != FREE)
         return 1;
-    Node *parent = n->parent;
-    if(parent == NULL)
+    if(ROOT(n))
         return 2;
-    int isRight = parent->right == n;
-    Node *buddy;
-    if(isRight)
-        buddy = parent->left;
-    else
-        buddy = parent->right;
-    if(buddy->state != FREE)
+    size_t buddy;
+    if(n & 1UL)
+        //impair
+        buddy = n + 1;
+    else   
+        //pair
+        buddy = n - 1;
+    if(a.arr[buddy] != FREE)
         return 3;
     // we can merge n and buddy. Parent moves from split to free
-    parent->state = FREE;
-    free(n);
-    free(buddy);
+	size_t parent = PARENT(n);
+    a.arr[parent] = FREE;
     attempt_merge(parent);  // can parent (who is now free) be merged with his buddy?
-    return 0;
-}
-
-static int node_split(Node *n){
-    assert(n != NULL);
-    if(n->state == ALLOCATED)
-        return 1;
-    if(n->state == SPLIT)
-        return 2;
-    if(n->size/2 < MIN_ALLOC_SIZE)
-        return 3;
-
-    Node *left = malloc(sizeof(Node));
-    if(left == NULL)
-        return -1;
-    Node *right = malloc(sizeof(Node));
-    if(right == NULL){
-        free(left);
-        n->left = NULL;
-        return -1;
-    }
-    n->state = SPLIT;
-    size_t subSize = n->size / 2;
-
-    n->left = left;
-    n->left->state = FREE;
-    n->left->size = subSize;
-    n->left->base = n->base;
-    n->left->parent = n;
-
-    n->right = right;
-    n->right->state = FREE;
-    n->right->size = n->size/2;
-    n->right->base = (char *) (n->base) + subSize;
-    n->right->parent = n;
-
     return 0;
 }

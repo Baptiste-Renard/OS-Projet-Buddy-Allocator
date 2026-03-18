@@ -5,17 +5,7 @@ typedef enum{
     FREE,
     ALLOCATED,
     SPLIT
-}Node_state;
-
-typedef struct node_t{
-    Node_state state;
-    size_t size;
-    size_t user_size;
-    const void *base;
-    struct node_t *parent;
-    struct node_t *left;
-    struct node_t *right;
-}Node;
+}State;
 
 // ------------------- START PROTECTED CODE -------------------
 #include <stddef.h>
@@ -56,7 +46,8 @@ typedef struct {
     size_t total_size; // Total size of the memory region
 
 // ------------------- END PROTECTED CODE -------------------
-    Node *root;
+    State *arr;
+	size_t array_size;
 // Add some fields here
 
 } Allocator; // Cannot modify the name of this struct, but you can add fields to it
