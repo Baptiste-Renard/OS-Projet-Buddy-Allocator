@@ -19,7 +19,7 @@ static int init_structures(const void* memory_base, size_t size);
 
 static void free_structures();
 
-static int attempt_merge(size_t n);
+static void attempt_merge(size_t node);
 
 static void* balloc_rec(size_t n, size_t size, size_t current_size, void *current_base);
 
@@ -132,25 +132,24 @@ static int init_structures(const void* memory_base, size_t size){
 static void free_structures() {
 }
 
-static int attempt_merge(size_t n){
-    if(a.arr[n] != FREE)
-        return 1;
-    if(ROOT(n))
-        return 2;
-    size_t buddy;
-    if(n & 1UL)
-        //impair
-        buddy = n + 1;
-    else   
-        //pair
-        buddy = n - 1;
-    if(a.arr[buddy] != FREE)
-        return 3;
-    // we can merge n and buddy. Parent moves from split to free
-	size_t parent = PARENT(n);
-    a.arr[parent] = FREE;
-    attempt_merge(parent);  // can parent (who is now free) be merged with his buddy?
-    return 0;
+static void attempt_merge(size_t node){
+    if(node > NUM_NODES)
+        return;
+    size_t current = node;
+    while(!ROOT(current)){
+        if(a.arr[current] != FREE)
+            return;
+        size_t buddy;
+        if(current & 1UL)
+            buddy = current + 1;
+        else
+            buddy = current - 1;
+        if(a.arr[buddy] != FREE)
+            return;
+        size_t parent = PARENT(current);
+        a.arr[parent] = FREE;
+        current = parent;
+    }
 }
 
 // asign for each address an index for the array free_arr
