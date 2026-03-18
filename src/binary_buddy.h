@@ -1,6 +1,9 @@
 #ifndef BINARY_BUDDY_H
 #define BINARY_BUDDY_H
 
+#define TREE_DEPTH ((MAX_ALLOC_SIZE_BITS - MIN_ALLOC_SIZE_BITS) + 1)
+#define ARR_SIZE ((1UL << TREE_DEPTH) - 1)
+
 typedef enum{
     FREE,
     ALLOCATED,
@@ -46,10 +49,8 @@ typedef struct {
     size_t total_size; // Total size of the memory region
 
 // ------------------- END PROTECTED CODE -------------------
-    State *arr;
-	size_t array_size;
 // Add some fields here
-
+    State arr[TREE_DEPTH];
 } Allocator; // Cannot modify the name of this struct, but you can add fields to it
 
 #endif // BINARY_BUDDY_H
