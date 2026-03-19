@@ -81,8 +81,7 @@ void* balloc(size_t size) {
         size_t node = a.stacks[depth].nodes[--(a.stacks[depth].length)];
         if(a.tree[node].state != FREE)
             fprintf(stderr, "new_balloc unexpected\n");
-        allocate(node);
-        return (char *) a.base + a.tree[node].offset;
+        return allocate(node);
     }
     // so let's find a free node higher in the tree.
     if(depth == 0)
@@ -184,6 +183,7 @@ static void merge_rec(size_t node){
             // we cannot merge_rec, but we need to put it on the stack
             a.tree[ROOT].stack = a.stacks[0].length;
             a.stacks[0].nodes[a.stacks[0].length++] = ROOT;
+            return;
         }
         size_t buddy;
         if(current & 1UL)
