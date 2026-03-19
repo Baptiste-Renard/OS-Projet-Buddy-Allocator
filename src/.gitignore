@@ -4,3 +4,4 @@
 *.exe
 main
 group_06.tar.gz
+valgrind-out.txt

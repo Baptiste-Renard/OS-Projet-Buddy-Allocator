@@ -32,7 +32,7 @@ static void *allocate(size_t node);
 static void free_node(size_t node);
 
 /**
- * @brief Finds the index of a.free_arr for a memory address.
+ * @brief Finds the index of a.offset_to_node for a memory address.
  */
 size_t offset(void *ptr);
 
@@ -75,7 +75,7 @@ void* balloc(size_t size) {
     // What is the best fit for this size
     size_t optimalDepth = 0;
     size_t optimalSize = MAX_ALLOC_SIZE;
-    while(optimalSize/ 2 >= size && (optimalDepth + 1) < TREE_DEPTH){
+    while(optimalSize / 2 >= size && (optimalDepth + 1) < TREE_DEPTH){
         optimalDepth++;
         optimalSize /= 2;
     }
@@ -118,11 +118,8 @@ void* balloc(size_t size) {
 void bfree(void* ptr) {
     assert((char *) ptr >= (char *) a.base && (char *) ptr < (char *) a.base + a.total_size);
     size_t node = a.offset_to_node[offset(ptr)];
-    if(a.tree[node].state != ALLOCATED){
-        fprintf(stderr, "bfree(): did not find the node for the address given by the user\n");
-        return;
-    }
-    free_node(node);
+    if(a.tree[node].state == ALLOCATED)
+        free_node(node);
 }
 
 static int init_structures(const void* memory_base, size_t size){
@@ -184,7 +181,7 @@ static void merge_rec(size_t node){
     size_t current = node;
     size_t currentDepth = a.tree[node].depth;
     while(!IS_ROOT(current)){
-        // so here current is FREE but not in the stack, so if we can't merge_rec, we have to put it in the stack.
+        // so here current is FREE but not in the stack, so if we can't merge, we have to put it in the stack.
         if(a.tree[current].state != FREE)
             return;
         size_t buddy;
@@ -206,8 +203,6 @@ static void merge_rec(size_t node){
         current = parent;
         currentDepth--;
     }
-    if(a.stacks[0].length != 0)
-        fprintf(stderr, "merge_rec() unexpected error\n");
     a.tree[ROOT].stack = 0;
     a.stacks[0].nodes[a.stacks[0].length++] = ROOT;
     return;
