@@ -107,7 +107,7 @@ void* balloc(size_t size) {
         // let's make the right node free and append it to its stack.
         a.tree[RIGHT(currentNode)].state = FREE;
         a.tree[RIGHT(currentNode)].stack = a.stacks[down + 1].length;
-        a.stacks[down + 1].nodes[a.stacks[down + 1].length++] = RIGHT(currentNode);
+        a.stacks[down + 1].nodes[(a.stacks[down + 1].length)++] = RIGHT(currentNode);
         currentNode = LEFT(currentNode);
         down++;
     }
@@ -192,18 +192,16 @@ static void merge_rec(size_t node){
         if(a.tree[buddy].state != FREE){
             // so here we cannot merge_rec, but `node` is not on the stack and has to be pushed
             a.tree[current].stack = a.stacks[currentDepth].length;
-            a.stacks[currentDepth].nodes[a.stacks[currentDepth].length++] = current;
+            a.stacks[currentDepth].nodes[(a.stacks[currentDepth].length)++] = current;
             return;
         }
         // we need to pop buddy out of the stack /!\ it might be in the middle.
-        size_t swapsindex = a.stacks[currentDepth].length - 1;
-        size_t swap = a.stacks[currentDepth].nodes[swapsindex];    //this is the node to swap
-        if(swapsindex != a.tree[swap].stack)
-            fprintf(stderr, "merge_rec: unexpected behavior\n");
-
+        size_t swapsindex = a.stacks[currentDepth].length - 1;  // take the last element for swapping
         size_t buddysindex = a.tree[buddy].stack;
         if(swapsindex != buddysindex){
-            a.stacks[currentDepth].nodes[buddysindex] = swap;
+            // budy is in the middle of the stack. We should swap with the last element.
+            size_t swap = a.stacks[currentDepth].nodes[swapsindex];
+            a.stacks[currentDepth].nodes[buddysindex] = swap;   // swap takes buddy's spot
             a.tree[swap].stack = buddysindex; 
         }
         a.stacks[currentDepth].length--;
