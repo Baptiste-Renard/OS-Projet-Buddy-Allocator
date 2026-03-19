@@ -15,6 +15,8 @@ typedef struct{
     State state;
     size_t size;
     size_t offset;
+    size_t stack;   // Where is it in the stack (only if it is free)
+    size_t depth;
 }Node;
 
 // Stacks of max size
