@@ -66,8 +66,11 @@ typedef struct {
 
 // ------------------- END PROTECTED CODE -------------------
     Node tree[NUM_NODES];  // The tree is implemented in an array similar to a heap
-   // For each allocatable address, the ALLOCATED node that corresponds
-    size_t free_arr[NUM_ADDRESSES];
+    /* If a node is ALLOCATED, he is the only ALLOCATED node with this offset.
+     * We can use this to rapidly find what is the ALLOCATED node for an offset.
+     * Be careful this offset is not in bytes, it is a node's byte offset / MIN_ALLOC_SIZE
+     */
+    size_t offset_to_node[NUM_ADDRESSES];
     // For each depth (each size), have a stack of FREE nodes.
     Stack stacks[TREE_DEPTH];
 } Allocator; // Cannot modify the name of this struct, but you can add fields to it
