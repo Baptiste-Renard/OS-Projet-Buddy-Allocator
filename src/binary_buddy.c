@@ -195,9 +195,18 @@ static void merge_rec(size_t node){
             a.stacks[currentDepth].nodes[a.stacks[currentDepth].length++] = current;
             return;
         }
-        // we need to pop node and his buddy of of the stack right?
-        // budy is at a.tree[buddy].stack and need to be overwritten with the last one of the stack
-        a.stacks[currentDepth].nodes[a.tree[buddy].stack] = a.stacks[currentDepth].nodes[--(a.stacks[currentDepth].length)];
+        // we need to pop buddy out of the stack /!\ it might be in the middle.
+        size_t swapsindex = a.stacks[currentDepth].length - 1;
+        size_t swap = a.stacks[currentDepth].nodes[swapsindex];    //this is the node to swap
+        if(swapsindex != a.tree[swap].stack)
+            fprintf(stderr, "merge_rec: unexpected behavior\n");
+
+        size_t buddysindex = a.tree[buddy].stack;
+        if(swapsindex != buddysindex){
+            a.stacks[currentDepth].nodes[buddysindex] = swap;
+            a.tree[swap].stack = buddysindex; 
+        }
+        a.stacks[currentDepth].length--;
         size_t parent = PARENT(current);
         a.tree[parent].state = FREE;
         current = parent;
