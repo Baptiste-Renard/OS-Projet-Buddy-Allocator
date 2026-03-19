@@ -25,7 +25,7 @@ static void free_structures();
  * @brief Merges node with his buddy if possible, and recursively up the tree.
  * @note node must be FREE but not on the stack as it might not need if merged.
  */
-static void attempt_merge(size_t node);
+static void merge_rec(size_t node);
 
 static void *allocate(size_t node);
 
@@ -88,9 +88,13 @@ void* balloc(size_t size) {
     if(depth == 0)
         return NULL;    // we can't :(
 
-    size_t depthSearch;
-    for(depthSearch = depth - 1; a.stacks[depthSearch].length == 0; depthSearch--)
-        ;
+    size_t depthSearch = depth - 1;
+    while(a.stacks[depthSearch].length == 0){
+        if(depthSearch == 0){
+            return NULL;        // even up to root we have found nothing.
+        }
+        depthSearch--;
+    }
     // so we have found a depth higher which has a free node.
     size_t node = a.stacks[depthSearch].nodes[--(a.stacks[depthSearch].length)];    // pop this node
     // we have to split it and maybe its sons
@@ -98,8 +102,11 @@ void* balloc(size_t size) {
     size_t down = depthSearch;
     while(down != depth){
         a.tree[currentNode].state = SPLIT;
-        free_node(RIGHT(currentNode));
+        a.tree[RIGHT(currentNode)].state = FREE;
+        a.tree[RIGHT(currentNode)].stack = a.stacks[down + 1].length;
+        a.stacks[down + 1].nodes[a.stacks[down + 1].length++] = RIGHT(currentNode);
         currentNode = LEFT(currentNode);
+        down++;
     }
     // so current Node is the optimal size, we make it allocated
     return allocate(currentNode);
@@ -115,13 +122,14 @@ static int init_structures(const void* memory_base, size_t size){
     a.total_size = size;
     a.used_space = 0;
     a.tree[ROOT].state = FREE;  // root is free
+    a.tree[ROOT].stack = 0;
 
     // let's fill the tree.
     size_t current = ROOT;
     size_t currentSize = size;
     size_t depthLength = 1;     // number of nodes in this depth
     size_t currentDepth = 0;
-    while(currentDepth < TREE_DEPTH){
+    while(current < NUM_NODES){
         size_t i;
         for(i = 0; i < depthLength; i++){
             a.tree[current].size = currentSize;
@@ -154,6 +162,7 @@ static int init_structures(const void* memory_base, size_t size){
         num_nodes *= 2;
     }
     a.stacks[0].length = 1;
+    a.stacks[0].nodes[0] = ROOT;
 
     return 0;   
 }
@@ -164,30 +173,37 @@ static void free_structures() {
         free(a.stacks[i].nodes);
 }
 
-static void attempt_merge(size_t node){
+static void merge_rec(size_t node){
     size_t current = node;
     size_t currentDepth = a.tree[node].depth;
-    while(!IS_ROOT(current)){
-        // so here current is FREE but not in the stack which is weird, so if we can't merge, we have to put it in the stack.
+    for(;;){
+        // so here current is FREE but not in the stack, so if we can't merge_rec, we have to put it in the stack.
         if(a.tree[current].state != FREE)
             return;
+        if(IS_ROOT(current)){
+            // we cannot merge_rec, but we need to put it on the stack
+            a.tree[ROOT].stack = a.stacks[0].length;
+            a.stacks[0].nodes[a.stacks[0].length++] = ROOT;
+        }
         size_t buddy;
         if(current & 1UL)
             buddy = current + 1;
         else
             buddy = current - 1;
         if(a.tree[buddy].state != FREE){
-            // so here we cannot merge, but `node` is not on the stack and has to be pushed
+            // so here we cannot merge_rec, but `node` is not on the stack and has to be pushed
+            a.tree[current].stack = a.stacks[currentDepth].length;
             a.stacks[currentDepth].nodes[a.stacks[currentDepth].length++] = current;
             return;
         }
         // we need to pop node and his buddy of of the stack right?
+        // budy is at a.tree[buddy].stack and need to be overwritten with the last one of the stack
+        a.stacks[currentDepth].nodes[a.tree[buddy].stack] = a.stacks[currentDepth].nodes[--(a.stacks[currentDepth].length)];
         size_t parent = PARENT(current);
         a.tree[parent].state = FREE;
         current = parent;
         currentDepth--;
     }
-    return;
 }
 
 size_t to_index(void *ptr){
@@ -197,7 +213,6 @@ size_t to_index(void *ptr){
 }
 
 static void *allocate(size_t node){ 
-    assert(a.tree[node].state == FREE);
     a.tree[node].state = ALLOCATED;
     a.used_space += a.tree[node].size;
     void *address = (char *) a.base + a.tree[node].offset;
@@ -208,6 +223,6 @@ static void *allocate(size_t node){
 static void free_node(size_t node){
     a.used_space -= a.tree[node].size;
     a.tree[node].state = FREE;
-    attempt_merge(node);    // attempt merge will manage the stack itself, because it depends if node is merged or not
+    merge_rec(node);    // attempt merge_rec will manage the stack itself, because it depends if node is merged or not
     return;
 }
