@@ -69,10 +69,12 @@ size_t get_used_space(){
 // ------------------- END PROTECTED CODE -------------------
 
 void* balloc(size_t size) {
+    if(size > a.total_size)
+        return NULL;
     // what is the ideal depth for this size?
     size_t depth = 0;
     size_t nodeSize = MAX_ALLOC_SIZE;
-    while(nodeSize / 2 >= size){
+    while(nodeSize / 2 >= size && depth < TREE_DEPTH - 1){
         depth++;
         nodeSize /= 2;
     }
