@@ -116,7 +116,12 @@ void* balloc(size_t size) {
 }
 
 void bfree(void* ptr) {
+    assert((char *) ptr >= (char *) a.base && (char *) ptr < (char *) a.base + a.total_size);
     size_t node = a.offset_to_node[offset(ptr)];
+    if(a.tree[node].state != ALLOCATED){
+        fprintf(stderr, "bfree(): did not find the node for the address given by the user\n");
+        return;
+    }
     free_node(node);
 }
 
