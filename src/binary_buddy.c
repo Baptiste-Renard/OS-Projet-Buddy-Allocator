@@ -27,16 +27,35 @@ static void free_structures();
  */
 static void merge_rec(size_t node);
 
+/**
+ * @brief Moves a node to the allocated state. 
+ * @note allocate() also adds the node's size to a.used_space.
+ * @note allocate() also records the node inside the offset_to_node[] array.
+ * @param node The node to allocate.
+ */
 static void *allocate(size_t node);
 
+/**
+ * @brief Moves a node to the FREE state.
+ * @note free_node() also substracts the node's size to a.used_space.
+ * @note free_node() will try to merge node with his buddy if possible and recursively up the tree.
+ * @param node the node.
+ */
 static void free_node(size_t node);
 
 /**
- * @brief Finds the index of a.offset_to_node for a memory address.
+ * @brief Finds the offset (in nodes, not bytes) of the node whose allocated address is ptr.
  */
 size_t offset(void *ptr);
 
-//static size_t size_of_node(size_t node);
+/**
+ * @brief Gets the depth of a node given it's index in the array.
+ * @param node The node.
+ * @param size_ptr A pointer to store the node's size, put NULL if not necessary.
+ * @param offset_ptr A pointer to store the node's offset (in bytes) if necessary.
+ * @return The node's depth.
+ */
+size_t node_depth(size_t node, size_t *size_ptr, size_t *offset_ptr);
 
 // ------------------- START PROTECTED CODE -------------------
 
@@ -149,11 +168,18 @@ static int init_structures(const void* memory_base, size_t size){
     }
 
     // Fill the stacks
+    a.stacks[0].length = 1;
+    a.stacks[0].size = 1;
+    a.stacks[0].nodes = malloc(1 * sizeof(size_t));
+    if(a.stacks[0].nodes == NULL)
+        return -1;
+    a.stacks[0].nodes[0] = ROOT;
     size_t i;
     size_t *temp;
-    size_t num_nodes = 1;       // number of nodes in the current stack
-    for(i = 0; i < TREE_DEPTH; i++){
-        temp = malloc(num_nodes * sizeof(size_t));
+    size_t num_nodes;       // number of nodes in the current stack
+    for(i = 1, num_nodes = 2; i < TREE_DEPTH; i++){
+        // The size is (num_nodes / 2) because two buddies are never free at the same time
+        temp = malloc((num_nodes / 2) * sizeof(size_t));
         if(temp == NULL){
             size_t j;
             for(j = 0; j < i; j++)
@@ -161,12 +187,10 @@ static int init_structures(const void* memory_base, size_t size){
             return -1;
         }
         a.stacks[i].nodes = temp;
-        a.stacks[i].size = num_nodes;
+        a.stacks[i].size = (num_nodes / 2);
         a.stacks[i].length = 0;
         num_nodes *= 2;
     }
-    a.stacks[0].length = 1;
-    a.stacks[0].nodes[0] = ROOT;
 
     return 0;   
 }
@@ -234,4 +258,21 @@ static void free_node(size_t node){
     a.tree[node].state = FREE;
     merge_rec(node);    // attempt merge_rec will manage the stack itself, because it depends if node is merged or not
     return;
+}
+
+size_t node_depth(size_t node, size_t *size_ptr, size_t *offset_ptr){
+    size_t a = node + 1;
+    size_t size = MAX_ALLOC_SIZE;
+    size_t depth = 0;
+    while(a >>=1 ){
+        size /= 2;
+        depth++;
+    }
+    if(size_ptr != NULL)
+        *size_ptr = size;
+    if(offset_ptr != NULL){
+        size_t first = (1 << depth) - 1;    // This is the first of node at this depth.
+        *offset_ptr = (node - first) * size;
+    }
+    return depth;
 }

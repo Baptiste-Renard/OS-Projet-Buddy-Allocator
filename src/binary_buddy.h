@@ -17,6 +17,11 @@ typedef struct{
     size_t offset;
     size_t stack;   // Where is it in the stack (only if it is free)
     size_t depth;
+    /* A node's size, offset and depth are direct consequences of it's index.
+     * We could reduce the amount of memory reads. Decreasing each node's size
+     * this would improve the locality principle. But can we calculate those
+     * values rapidly?
+     */
 }Node;
 
 // Stacks of max size
@@ -65,10 +70,13 @@ typedef struct {
     size_t total_size; // Total size of the memory region
 
 // ------------------- END PROTECTED CODE -------------------
-    Node tree[NUM_NODES];  // The tree is implemented in an array similar to a heap
-    /* If a node is ALLOCATED, he is the only ALLOCATED node with this offset.
+    // The tree is implemented as an arraym, similar to a heap.
+    Node tree[NUM_NODES];
+    /* 
+     * If a node is ALLOCATED, he is the only ALLOCATED node with this offset.
      * We can use this to rapidly find what is the ALLOCATED node for an offset.
-     * Be careful this offset is not in bytes, it is a node's byte offset / MIN_ALLOC_SIZE
+     * Be careful this offset is not in bytes, it is the node's byte offset / MIN_ALLOC_SIZE.
+     * It is easier to visualise this with a complete binary tree and look at the last depth.
      */
     size_t offset_to_node[NUM_ADDRESSES];
     // For each depth (each size), have a stack of FREE nodes.
