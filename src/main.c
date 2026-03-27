@@ -8,8 +8,8 @@
 * MAX_ALLOC_SIZE_BITS in binary_size.h, and recompile the code. The appropriate values can be found in the main at the bottom of this file.
 *
 * For the second test, we recommend having at least 4GB of (free) memory to run, so make sure to have enough memory available before running the tests.
-*   
-* You can modify the test cases or add new ones to further test your implementation. The test cases provided here are not exhaustive, but 
+*
+* You can modify the test cases or add new ones to further test your implementation. The test cases provided here are not exhaustive, but
 * they cover a range of scenarios that should help you identify common issues in buddy allocator implementations.
 *
 * Compile and run it with: gcc binary_buddy.c main.c -o main -lm && ./main
@@ -125,10 +125,10 @@ static void* alloc_generic(size_t count, size_t elem_size) {
 }
 
 int test_advanced(int mb_size){
-    
+
     printf("[Test advanced start]\n");
 
-    // Allocate and free various sizes, checking for correct behavior 
+    // Allocate and free various sizes, checking for correct behavior
     void* ptrs[12];
     ptrs[0]  = ALLOC(char,   mb_size);
     ptrs[1]  = ALLOC(int,    10  * mb_size);
@@ -203,7 +203,7 @@ int test_advanced(int mb_size){
         }
     }
     assert(get_used_space() == 0);
-    
+
     printf("[Test advanced passed]\n");
     return 1;
 }

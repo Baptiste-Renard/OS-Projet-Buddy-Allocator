@@ -35,7 +35,7 @@ typedef struct{
 #include <stddef.h>
 #include "buddy_size.h"
 
-/* 
+/*
 * Initialize the buddy allocator with a memory region of given size.
 * Returns a pointer to the base of the memory region on success, NULL on failure.
 */
@@ -47,13 +47,13 @@ void* init_buddy(size_t size);
 */
 int free_buddy();
 
-/* 
+/*
 * Allocate a memory chunk of given size.
 * Returns a pointer to the allocated chunk, NULL on failure.
 */
 void* balloc(size_t size);
 
-/* 
+/*
 * Deallocate a previously allocated memory chunk.
 */
 void bfree(void* ptr);
@@ -72,7 +72,7 @@ typedef struct {
 // ------------------- END PROTECTED CODE -------------------
     // The tree is implemented as an arraym, similar to a heap.
     Node tree[NUM_NODES];
-    /* 
+    /*
      * If a node is ALLOCATED, he is the only ALLOCATED node with this offset.
      * We can use this to rapidly find what is the ALLOCATED node for an offset.
      * Be careful this offset is not in bytes, it is the node's byte offset / MIN_ALLOC_SIZE.

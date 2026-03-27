@@ -3,7 +3,7 @@
 #include <sys/mman.h>
 #include "binary_buddy.h"
 
-#include <assert.h> 
+#include <assert.h>
 #include <stddef.h>
 #include <stdlib.h>
 
@@ -28,7 +28,7 @@ static void free_structures();
 static void merge_rec(size_t node);
 
 /**
- * @brief Moves a node to the allocated state. 
+ * @brief Moves a node to the allocated state.
  * @note allocate() also adds the node's size to a.used_space.
  * @note allocate() also records the node inside the offset_to_node[] array.
  * @param node The node to allocate.
@@ -67,12 +67,12 @@ void* init_buddy(size_t size){
         perror("mmap");
         return NULL;
     }
-    
-    if (init_structures(memory_base, size) != 0) { 
+
+    if (init_structures(memory_base, size) != 0) {
         munmap(memory_base, size);
         return NULL;
     }
-    
+
     return memory_base;
 }
 
@@ -117,7 +117,7 @@ void* balloc(size_t size) {
     // we have found a higher depth that has a free node.
     // let's pop one of the nodes
     size_t node = a.stacks[higherDepth].nodes[--(a.stacks[higherDepth].length)];    // pop this node
-    
+
     // To optimize used_space, let's split until we reach the ideal size.
     size_t currentNode = node;
     size_t down = higherDepth;
@@ -192,7 +192,7 @@ static int init_structures(const void* memory_base, size_t size){
         num_nodes *= 2;
     }
 
-    return 0;   
+    return 0;
 }
 
 static void free_structures() {
@@ -226,7 +226,7 @@ static void merge_rec(size_t node){
             // budy is in the middle of the stack. We should swap with the last element.
             size_t swap = a.stacks[currentDepth].nodes[swapsindex];
             a.stacks[currentDepth].nodes[buddysindex] = swap;   // swap takes buddy's spot
-            a.tree[swap].stack = buddysindex; 
+            a.tree[swap].stack = buddysindex;
         }
         a.stacks[currentDepth].length--;
         size_t parent = PARENT(current);
@@ -245,7 +245,7 @@ size_t offset(void *ptr){
     return offset;
 }
 
-static void *allocate(size_t node){ 
+static void *allocate(size_t node){
     a.tree[node].state = ALLOCATED;
     a.used_space += a.tree[node].size;
     void *address = (char *) a.base + a.tree[node].offset;
