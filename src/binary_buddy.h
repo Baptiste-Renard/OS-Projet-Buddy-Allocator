@@ -15,7 +15,7 @@ typedef struct{
     State state;
     size_t size;
     size_t offset;
-    size_t stack;   // Where is it in the stack (only if it is free)
+    size_t stack_index;   // Where is it in the stack (only if it is free)
     size_t depth;
     /* A node's size, offset and depth are direct consequences of it's index.
      * We could reduce the amount of memory reads. Decreasing each node's size
