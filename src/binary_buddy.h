@@ -1,6 +1,8 @@
 #ifndef BINARY_BUDDY_H
 #define BINARY_BUDDY_H
 
+#include <stdint.h>
+
 #define TREE_DEPTH ((MAX_ALLOC_SIZE_BITS - MIN_ALLOC_SIZE_BITS) + 1)
 #define NUM_NODES ((1UL << TREE_DEPTH) - 1)
 #define NUM_ADDRESSES ((1UL << (TREE_DEPTH - 1)))
@@ -15,8 +17,8 @@ typedef struct{
     State state;
     size_t size;
     size_t offset;
-    size_t stack_index;   // Where is it in the stack (only if it is free)
-    size_t depth;
+    uint16_t stack_index;   // Where is it in the stack (only if it is free)
+    uint8_t depth;
     /* A node's size, offset and depth are direct consequences of it's index.
      * We could reduce the amount of memory reads. Decreasing each node's size
      * this would improve the locality principle. But can we calculate those
@@ -26,9 +28,9 @@ typedef struct{
 
 // Stacks of max size
 typedef struct{
-    size_t size;  // size of the stack.
-    size_t *nodes;  // array of the nodes (elements of the stack)
-    size_t length;    // current length of the stack.
+    uint16_t size;  // size of the stack.
+    uint16_t *nodes;  // array of the nodes (elements of the stack)
+    uint16_t length;    // current length of the stack.
 }Stack;
 
 // ------------------- START PROTECTED CODE -------------------

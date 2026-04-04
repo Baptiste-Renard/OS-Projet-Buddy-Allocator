@@ -169,7 +169,7 @@ static void init_tree(size_t size){
         for(i = 0; i < depthLength; i++){
             a.tree[current].size = currentSize;
             a.tree[current].offset = i * currentSize;
-            a.tree[current].depth = currentDepth;
+            a.tree[current].depth = (uint8_t) currentDepth;
             // the state should not be regarder since they are not the son of a split node.
             current++;
         }
@@ -188,11 +188,11 @@ static int init_stacks(){
         return -1;
     a.stacks[0].nodes[0] = ROOT;
     size_t i;
-    size_t *temp;
+    uint16_t *temp;
     size_t num_nodes;       // number of nodes in the current stack
     for(i = 1, num_nodes = 2; i < TREE_DEPTH; i++){
         // The size is (num_nodes / 2) because two buddies are never free at the same time
-        temp = malloc((num_nodes / 2) * sizeof(size_t));
+        temp = malloc((num_nodes / 2) * sizeof(uint16_t));
         if(temp == NULL){
             size_t j;
             for(j = 0; j < i; j++)
@@ -224,7 +224,7 @@ static void free_structures() {
 
 static void merge_up(size_t node){
     size_t current = node;
-    size_t currentDepth = a.tree[node].depth;
+    uint8_t currentDepth = a.tree[node].depth;
     while(!IS_ROOT(current)){
         // so here current is FREE but not in the stack, so if we can't merge, we have to put it in the stack.
         if(a.tree[current].state != FREE)
@@ -287,7 +287,7 @@ static inline size_t find_optimal_depth(size_t size){
 
 static inline void stack_push(size_t depth, size_t node){
     a.tree[node].stack_index = a.stacks[depth].length;
-    a.stacks[depth].nodes[(a.stacks[depth].length)++] = node;
+    a.stacks[depth].nodes[(a.stacks[depth].length)++] = (uint16_t) node;
 }
 
 static inline size_t stack_pop(size_t depth){
@@ -305,13 +305,13 @@ static inline void stack_remove(size_t depth, size_t node){
 
 static inline size_t split_until_ideal_size(size_t node, size_t higherDepth, size_t optimalDepth){
     size_t currentNode = node;
-    size_t down = higherDepth;
+    size_t down = (uint8_t) higherDepth;
     while(down != optimalDepth){
         a.tree[currentNode].state = SPLIT;
         // let's make the right node free and append it to its stack.
         a.tree[RIGHT(currentNode)].state = FREE;
         a.tree[RIGHT(currentNode)].stack_index = a.stacks[down + 1].length;
-        a.stacks[down + 1].nodes[(a.stacks[down + 1].length)++] = RIGHT(currentNode);
+        a.stacks[down + 1].nodes[(a.stacks[down + 1].length)++] = (uint16_t) RIGHT(currentNode);
         currentNode = LEFT(currentNode);
         down++;
     }
