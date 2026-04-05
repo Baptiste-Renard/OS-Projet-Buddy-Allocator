@@ -14,10 +14,10 @@ typedef enum{
 }State;
 
 typedef struct{
-    State state;
+    uint8_t state;
     size_t size;
     size_t offset;
-    uint16_t stack_index;   // Where is it in the stack (only if it is free)
+    uint32_t stack_index;   // Where is it in the stack (only if it is free)
     uint8_t depth;
     /* A node's size, offset and depth are direct consequences of it's index.
      * We could reduce the amount of memory reads. Decreasing each node's size
@@ -28,9 +28,9 @@ typedef struct{
 
 // Stacks of max size
 typedef struct{
-    uint16_t size;  // size of the stack.
-    uint16_t *nodes;  // array of the nodes (elements of the stack)
-    uint16_t length;    // current length of the stack.
+    uint32_t size;  // size of the stack.
+    uint32_t *nodes;  // array of the nodes (elements of the stack)
+    uint32_t length;    // current length of the stack.
 }Stack;
 
 // ------------------- START PROTECTED CODE -------------------
@@ -72,7 +72,7 @@ typedef struct {
     size_t total_size; // Total size of the memory region
 
 // ------------------- END PROTECTED CODE -------------------
-    // The tree is implemented as an arraym, similar to a heap.
+    // The tree is implemented as an array, similar to a heap.
     Node tree[NUM_NODES];
     /*
      * If a node is ALLOCATED, he is the only ALLOCATED node with this offset.
@@ -80,7 +80,7 @@ typedef struct {
      * Be careful this offset is not in bytes, it is the node's byte offset / MIN_ALLOC_SIZE.
      * It is easier to visualise this with a complete binary tree and look at the last depth.
      */
-    size_t offset_to_node[NUM_ADDRESSES];
+    uint32_t offset_to_node[NUM_ADDRESSES];
     // For each depth (each size), have a stack of FREE nodes.
     Stack stacks[TREE_DEPTH];
 } Allocator; // Cannot modify the name of this struct, but you can add fields to it

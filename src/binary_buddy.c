@@ -25,7 +25,7 @@ static void free_structures();
  * @brief Merges node with his buddy if possible, and recursively up the tree.
  * @note node must be FREE but not on the stack as it might not need if merged.
  */
-static void merge_up(size_t node);
+static void merge_up(uint32_t node);
 
 /**
  * @brief Moves a node to the allocated state.
@@ -33,7 +33,7 @@ static void merge_up(size_t node);
  * @note allocate() also records the node inside the offset_to_node[] array.
  * @param node The node to allocate.
  */
-static void *allocate(size_t node);
+static void *allocate(uint32_t node);
 
 /**
  * @brief Moves a node to the FREE state.
@@ -41,7 +41,7 @@ static void *allocate(size_t node);
  * @note free_node() will try to merge node with his buddy if possible and recursively up the tree.
  * @param node the node.
  */
-static void free_node(size_t node);
+static void free_node(uint32_t node);
 
 /**
  * @brief Finds the offset (in nodes, not bytes) of the node whose allocated address is ptr.
@@ -53,21 +53,21 @@ size_t offset(void *ptr);
  * @param size The size of the node we want to find the optimal depth
  * @return The optimal depth
  */
-static inline size_t find_optimal_depth(size_t size);
+static inline uint8_t find_optimal_depth(size_t size);
 
 /**
  * @brief push a node on the stack of the given depth
  * @param depth The depth to identify the stack
  * @param node The node to push on the stack
  */
-static inline void stack_push(size_t depth, size_t node);
+static inline void stack_push(uint8_t depth, uint32_t node);
 
 /**
  * @brief pop a node on the stack of the given depth
  * @param depth The depth to identify the stack
  * @return The node we popped out
  */
-static inline size_t stack_pop(size_t depth);
+static inline uint32_t stack_pop(uint8_t depth);
 
 /**
  * @brief remove a node on the stack of the given depth
@@ -75,7 +75,7 @@ static inline size_t stack_pop(size_t depth);
  * @param depth The depth to identify the stack
  * @param node The node to push on the stack
  */
-static inline void stack_remove(size_t depth, size_t node);
+static inline void stack_remove(uint8_t depth, uint32_t node);
 
 /**
  * @brief split nodes until the ideal size of node
@@ -84,7 +84,7 @@ static inline void stack_remove(size_t depth, size_t node);
  * @param optimalDepth The max depth that can store the size of the node
  * @return The optimal node
  */
-static inline size_t split_until_ideal_size(size_t node, size_t higherDepth, size_t optimalDepth);
+static inline uint32_t split_until_ideal_size(uint32_t node, uint8_t higherDepth, uint8_t optimalDepth);
 
 // ------------------- START PROTECTED CODE -------------------
 
@@ -121,7 +121,7 @@ void* balloc(size_t size) {
         return NULL;
 
     // What is the best fit for this size
-    size_t optimalDepth = find_optimal_depth(size);
+    uint8_t optimalDepth = find_optimal_depth(size);
 
     if(a.stacks[optimalDepth].length > 0){
         // we can pop a free node of ideal size bingo
@@ -131,7 +131,7 @@ void* balloc(size_t size) {
     if(optimalDepth == 0)
         return NULL;        // we can't...
 
-    size_t higherDepth = optimalDepth - 1;
+    uint8_t higherDepth = optimalDepth - 1;
     while(a.stacks[higherDepth].length == 0){
         if(higherDepth == 0)
             return NULL;        // the tree doesn't have a node of sufficient size.
@@ -140,7 +140,7 @@ void* balloc(size_t size) {
 
     // we have found a higher depth that has a free node.
     // let's pop one of the nodes
-    size_t node = stack_pop(higherDepth);
+    uint32_t node = stack_pop(higherDepth);
 
     // To optimize used_space, let's split until we reach the ideal size.
     node = split_until_ideal_size(node, higherDepth, optimalDepth);
@@ -150,7 +150,7 @@ void* balloc(size_t size) {
 
 void bfree(void* ptr) {
     assert((char *) ptr >= (char *) a.base && (char *) ptr < (char *) a.base + a.total_size);
-    size_t node = a.offset_to_node[offset(ptr)];
+    uint32_t node = a.offset_to_node[offset(ptr)];
     if(a.tree[node].state == ALLOCATED)
         free_node(node);
 }
@@ -162,14 +162,13 @@ static void init_tree(size_t size){
     // let's fill the tree.
     size_t current = ROOT;
     size_t currentSize = size;
-    size_t depthLength = 1;     // number of nodes in this depth
-    size_t currentDepth = 0;
+    uint32_t depthLength = 1;     // number of nodes in this depth
+    uint8_t currentDepth = 0;
     while(current < NUM_NODES){
-        size_t i;
-        for(i = 0; i < depthLength; i++){
+        for(size_t i = 0; i < depthLength; i++){
             a.tree[current].size = currentSize;
             a.tree[current].offset = i * currentSize;
-            a.tree[current].depth = (uint8_t) currentDepth;
+            a.tree[current].depth = currentDepth;
             // the state should not be regarder since they are not the son of a split node.
             current++;
         }
@@ -183,19 +182,18 @@ static int init_stacks(){
     // Fill the stacks
     a.stacks[0].length = 1;
     a.stacks[0].size = 1;
-    a.stacks[0].nodes = malloc(1 * sizeof(size_t));
+    a.stacks[0].nodes = malloc(1 * sizeof(uint32_t));
     if(a.stacks[0].nodes == NULL)
         return -1;
     a.stacks[0].nodes[0] = ROOT;
-    size_t i;
-    uint16_t *temp;
-    size_t num_nodes;       // number of nodes in the current stack
+    uint32_t i;
+    uint32_t *temp;
+    uint32_t num_nodes;       // number of nodes in the current stack
     for(i = 1, num_nodes = 2; i < TREE_DEPTH; i++){
         // The size is (num_nodes / 2) because two buddies are never free at the same time
-        temp = malloc((num_nodes / 2) * sizeof(uint16_t));
+        temp = malloc((num_nodes / 2) * sizeof(uint32_t));
         if(temp == NULL){
-            size_t j;
-            for(j = 0; j < i; j++)
+            for(uint32_t j = 0; j < i; j++)
                 free(a.stacks[j].nodes);
             return -1;
         }
@@ -222,15 +220,15 @@ static void free_structures() {
         free(a.stacks[i].nodes);
 }
 
-static void merge_up(size_t node){
-    size_t current = node;
+static void merge_up(uint32_t node){
+    uint32_t current = node;
     uint8_t currentDepth = a.tree[node].depth;
     while(!IS_ROOT(current)){
         // so here current is FREE but not in the stack, so if we can't merge, we have to put it in the stack.
         if(a.tree[current].state != FREE)
             return;
 
-        size_t buddy;
+        uint32_t buddy;
         if(current & 1UL)
             buddy = current + 1;
         else
@@ -244,7 +242,7 @@ static void merge_up(size_t node){
         // we need to pop buddy out of the stack
         stack_remove(currentDepth, buddy);
 
-        size_t parent = PARENT(current);
+        uint32_t parent = PARENT(current);
         a.tree[parent].state = FREE;
         current = parent;
         currentDepth--;
@@ -260,7 +258,7 @@ size_t offset(void *ptr){
     return offset;
 }
 
-static void *allocate(size_t node){
+static void *allocate(uint32_t node){
     a.tree[node].state = ALLOCATED;
     a.used_space += a.tree[node].size;
     void *address = (char *) a.base + a.tree[node].offset;
@@ -268,15 +266,15 @@ static void *allocate(size_t node){
     return address;
 }
 
-static void free_node(size_t node){
+static void free_node(uint32_t node){
     a.used_space -= a.tree[node].size;
     a.tree[node].state = FREE;
     merge_up(node);    // attempt merge_up will manage the stack itself, because it depends if node is merged or not
     return;
 }
 
-static inline size_t find_optimal_depth(size_t size){
-    size_t optimalDepth = 0;
+static inline uint8_t find_optimal_depth(size_t size){
+    uint8_t optimalDepth = 0;
     size_t optimalSize = MAX_ALLOC_SIZE;
     while(optimalSize / 2 >= size && (optimalDepth + 1) < TREE_DEPTH){
         optimalDepth++;
@@ -285,33 +283,32 @@ static inline size_t find_optimal_depth(size_t size){
     return optimalDepth;
 }
 
-static inline void stack_push(size_t depth, size_t node){
+static inline void stack_push(uint8_t depth, uint32_t node){
     a.tree[node].stack_index = a.stacks[depth].length;
-    a.stacks[depth].nodes[(a.stacks[depth].length)++] = (uint16_t) node;
+    a.stacks[depth].nodes[(a.stacks[depth].length)++] = node;
 }
 
-static inline size_t stack_pop(size_t depth){
+static inline uint32_t stack_pop(uint8_t depth){
     return a.stacks[depth].nodes[--(a.stacks[depth].length)];
 }
 
-static inline void stack_remove(size_t depth, size_t node){
-    size_t index = a.tree[node].stack_index;
-    size_t last_node = a.stacks[depth].nodes[a.stacks[depth].length - 1];
+static inline void stack_remove(uint8_t depth, uint32_t node){
+    uint32_t index = a.tree[node].stack_index;
+    uint32_t last_node = a.stacks[depth].nodes[a.stacks[depth].length - 1];
 
     a.stacks[depth].nodes[index] = last_node;
     a.tree[last_node].stack_index = index;
     a.stacks[depth].length--;
 }
 
-static inline size_t split_until_ideal_size(size_t node, size_t higherDepth, size_t optimalDepth){
-    size_t currentNode = node;
-    size_t down = (uint8_t) higherDepth;
+static inline uint32_t split_until_ideal_size(uint32_t node, uint8_t higherDepth, uint8_t optimalDepth){
+    uint32_t currentNode = node;
+    uint8_t down = higherDepth;
     while(down != optimalDepth){
         a.tree[currentNode].state = SPLIT;
         // let's make the right node free and append it to its stack.
         a.tree[RIGHT(currentNode)].state = FREE;
-        a.tree[RIGHT(currentNode)].stack_index = a.stacks[down + 1].length;
-        a.stacks[down + 1].nodes[(a.stacks[down + 1].length)++] = (uint16_t) RIGHT(currentNode);
+        stack_push(down + 1, RIGHT(currentNode));
         currentNode = LEFT(currentNode);
         down++;
     }
