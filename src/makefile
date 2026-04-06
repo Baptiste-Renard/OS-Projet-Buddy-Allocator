@@ -3,10 +3,10 @@ LD=gcc
 CFLAGS_COMMON=-Wall -pedantic -Wextra
 CFLAGS_RELEASE=-O2
 CFLAGS_DEBUG=-g -O0 -fsanitize=address -fno-omit-frame-pointer
-CFLAGS_PROFILE=-g
+CFLAGS_PROFILE=-g -fno-omit-frame-pointer
 LDFLAGS=
 LDFLAGS_DEBUG=-fsanitize=address
-LDFLAGS_PROFILE=-fsanitize=address
+LDFLAGS_PROFILE=-rdynamic
 
 EXEC=project.exe debug.exe profile.exe
 OBJECTS=binary_buddy.o main.o
